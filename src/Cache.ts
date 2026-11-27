@@ -1,6 +1,11 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
-import { homedir } from "os";
-import { dirname, join } from "path";
+/*
+ * Copyright (C) 2026 Sofus Højberg Lind
+ * SPDX-License-Identifier: LGPL-3.0-or-later
+ */
+
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 
 export class Cache<T> {
     filePath: string;
