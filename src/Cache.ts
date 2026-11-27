@@ -11,7 +11,7 @@ export class Cache<T> {
     filePath: string;
 
     constructor(file: string) {
-        this.filePath = join(homedir(), ".cache", "openmeteoutil", file)
+        this.filePath = join(homedir(), ".cache", "openmeteoutil", file);
     }
 
     cachePromise: Promise<Record<string, T>> | undefined;
@@ -22,7 +22,7 @@ export class Cache<T> {
             const content = await readFile(this.filePath, "utf-8");
             return JSON.parse(content) as Record<string, T>;
         } catch {
-            return {}
+            return {};
         }
     }
 
@@ -31,10 +31,7 @@ export class Cache<T> {
         await writeFile(this.filePath, JSON.stringify(cache, null, 2), "utf-8");
     }
 
-    async put(
-        key: string,
-        entry: T
-    ) {
+    async put(key: string, entry: T) {
         let cache: Record<string, T> = await this.get();
         cache[key] = entry;
         await this.save(cache);
@@ -42,7 +39,7 @@ export class Cache<T> {
 
     async pop(key: string) {
         let cache: Record<string, T> = await this.get();
-        delete cache[key]
+        delete cache[key];
         await this.save(cache);
     }
 }

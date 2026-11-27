@@ -12,12 +12,13 @@ const apiLink = (
     { lat, lon }: Omit<Coords, "display" | "city">,
     scope: Scope,
 ): string => {
-    return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${scope === "current"
-        ? "current=temperature_2m,wind_speed_10m"
-        : scope === "forecast"
-            ? "daily=temperature_2m_max,temperature_2m_min,wind_gusts_10m_max"
-            : ""
-        }&timezone=auto`;
+    return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${
+        scope === "current"
+            ? "current=temperature_2m,wind_speed_10m"
+            : scope === "forecast"
+              ? "daily=temperature_2m_max,temperature_2m_min,wind_gusts_10m_max"
+              : ""
+    }&timezone=auto`;
 };
 
 export type Scope = "forecast" | "current";
@@ -46,7 +47,10 @@ const CurrentCache = new Cache<Weather>("current.json");
 const ForecastCache = new Cache<Forecast>("forecast.json");
 
 const CurrentSchema = z.object({
-    current: z.object({ temperature_2m: z.number(), wind_speed_10m: z.number() }),
+    current: z.object({
+        temperature_2m: z.number(),
+        wind_speed_10m: z.number(),
+    }),
 });
 
 const ForecastSchema = z.object({
@@ -62,25 +66,27 @@ export class OpenmeteoClient extends HttpClient {
     outdatedForecast: number;
     outdatedWeather: number;
 
-    constructor(user_agent: string, outdatedForecast: number = 4 * 60 * 60 * 1000, outdatedWeather: number = 10 * 60 * 1000) {
+    constructor(
+        user_agent: string,
+        outdatedForecast: number = 4 * 60 * 60 * 1000,
+        outdatedWeather: number = 10 * 60 * 1000,
+    ) {
         super(user_agent);
         this.outdatedWeather = outdatedWeather;
         this.outdatedForecast = outdatedForecast;
     }
 
-    async getWeather({
-        lat,
-        lon,
-        display,
-        city,
-    }: Coords): Promise<Weather> {
+    async getWeather({ lat, lon, display, city }: Coords): Promise<Weather> {
         const cache = await CurrentCache.get();
         const value = cache[city];
 
         if (value && Date.now() - value.time < this.outdatedWeather)
-            return value
+            return value;
 
-        const data = await this.get(CurrentSchema, apiLink({ lat: lat, lon: lon }, "current"))
+        const data = await this.get(
+            CurrentSchema,
+            apiLink({ lat: lat, lon: lon }, "current"),
+        );
 
         const out: Weather = {
             time: Date.now(),
@@ -94,20 +100,17 @@ export class OpenmeteoClient extends HttpClient {
         return out;
     }
 
-    async getForecast({
-        lat,
-        lon,
-        display,
-        city,
-    }: Coords): Promise<Forecast> {
+    async getForecast({ lat, lon, display, city }: Coords): Promise<Forecast> {
         const cache = await ForecastCache.get();
         const value = cache[city];
 
         if (value && Date.now() - value.time < this.outdatedForecast)
-            return value
+            return value;
 
-
-        const data = await this.get(ForecastSchema, apiLink({ lat: lat, lon: lon }, "forecast"));
+        const data = await this.get(
+            ForecastSchema,
+            apiLink({ lat: lat, lon: lon }, "forecast"),
+        );
 
         const outWeatherData: ForecastDay[] = [];
 

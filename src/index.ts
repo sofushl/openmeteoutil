@@ -4,13 +4,6 @@
  */
 
 export { NominatimClient } from "./api/NominatimClient.js";
-export type {
-    Coords,
-    Location
-} from "./api/NominatimClient.js";
+export type { Coords, Location } from "./api/NominatimClient.js";
 export { OpenmeteoClient } from "./api/OpenmeteoClient.js";
-export type {
-    Weather,
-    Forecast,
-    ForecastDay,
-} from "./api/OpenmeteoClient.js";
+export type { Weather, Forecast, ForecastDay } from "./api/OpenmeteoClient.js";

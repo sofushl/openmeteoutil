@@ -13,11 +13,13 @@ export type Location = {
     country?: string;
 };
 
-const NominatimScheme = z.array(z.object({
-    lat: z.coerce.number(),
-    lon: z.coerce.number(),
-    display_name: z.string(),
-}));
+const NominatimScheme = z.array(
+    z.object({
+        lat: z.coerce.number(),
+        lon: z.coerce.number(),
+        display_name: z.string(),
+    }),
+);
 
 export type Coords = {
     lat: number;
@@ -38,16 +40,16 @@ const cacheKey = ({ city, state = "", country = "" }: Location): string =>
 
 export class NominatimClient extends HttpClient {
     constructor(user_agent: string) {
-        super(user_agent)
+        super(user_agent);
     }
 
     async getCoords(input: Location): Promise<Coords> {
         const cache = await CoordCache.get();
         const value = cache[cacheKey(input)];
 
-        if (value) return value
+        if (value) return value;
 
-        const data = await this.get(NominatimScheme, apiLink(input))
+        const data = await this.get(NominatimScheme, apiLink(input));
 
         if (!data.length) throw new Error("Response was empty");
 
@@ -56,7 +58,7 @@ export class NominatimClient extends HttpClient {
             lon: data[0].lon,
             display: data[0].display_name,
             city: input.city,
-        }
+        };
 
         await CoordCache.put(cacheKey(input), result);
 
