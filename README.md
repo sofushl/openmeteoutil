@@ -1,11 +1,13 @@
 # openmeteoutil
 Simple Open-Meteo interface using OpenStreetMap (Nominatim) for city lookup.
-Written in TypeScript for training purposes.
+
+This library handles caching for you, such that you are compliant with the Nominatim terms of use.
 
 ## CLI
 ```bash
 npx openmeteoutil <city> --current   # current weather (default)
 npx openmeteoutil <city> --forecast  # 7-day forecast
+npx openmeteoutil --clear            # clear all cached data
 ```
 
 ### Cache
@@ -28,6 +30,10 @@ const openmeteo = new OpenmeteoClient("myapp.forecastfetcher");
 const coords = await nominatim.getCoords({ city: "Oslo" });
 const now = await openmeteo.getWeather(coords);
 const week = await openmeteo.getForecast(coords);
+
+await nominatim.clearCache();      // clear cached locations
+await openmeteo.clearCurrentCache();  // clear cached weather reports
+await openmeteo.clearForecastCache(); // clear cached forecasts
 ```
 
 ### Exports: 
@@ -35,13 +41,15 @@ Classes: `NominatimClient`, `OpenmeteoClient`
 
 Types: `Coords`, `Location`, `Weather`, `Forecast`, `ForecastDay`
 
-## Disclaimer and attribution
+## Disclaimers and attributions
 
 Unofficial community package. Not affiliated with or endorsed by Open-Meteo.
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/). If you display this data in an app or UI, keep this attribution visible. The free Open-Meteo API is for non-commercial use. See the [Open-Meteo terms](https://open-meteo.com/en/terms) before commercial use.
 
 City lookup uses Nominatim. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+LLM do not write code for this repo, however they are used as a part of the review process.
 
 ## License
 
