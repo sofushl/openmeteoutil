@@ -31,8 +31,9 @@ const week = await openmeteo.getForecast(coords);
 ```
 
 ### Exports: 
-classes: `NominatimClient`, `OpenmeteoClient`
-types: `Coords`, `Location`, `Weather`, `Forecast`, `ForecastDay`, 
+Classes: `NominatimClient`, `OpenmeteoClient`
+
+Types: `Coords`, `Location`, `Weather`, `Forecast`, `ForecastDay`
 
 ## Disclaimer and attribution
 
