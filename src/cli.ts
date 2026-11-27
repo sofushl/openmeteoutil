@@ -5,22 +5,58 @@
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 
+import { readFileSync } from "node:fs";
+
 import {
     OpenmeteoClient,
     Scope,
     Forecast,
-    ForecastDay,
     Weather,
 } from "./api/OpenmeteoClient.js";
 import { NominatimClient, Coords } from "./api/NominatimClient.js";
 
+const { version } = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
+) as { version: string };
+
 const weatherClient = new OpenmeteoClient("openmeteoutil.weatherfetcher");
 const coordsClient = new NominatimClient("openmeteoutil.locationfetcher");
+
+const validFlags = ["current", "forecast", "help", "version", undefined];
+
+const helptext = `
+Usage: openmeteoutil <city> [--current | --forecast]
+
+Show weather for a city, using Open-Meteo data and OpenStreetMap
+(Nominatim) for the location lookup.
+
+Options:
+  --current     Show the current weather (default)
+  --forecast    Show the 7-day forecast
+  --help        Show this help text and exit
+  --version     Show the version and exit
+
+Examples:
+  openmeteoutil Oslo
+  openmeteoutil New York --forecast
+
+Network:
+  An internet connection is required to fetch new data.
+  Cached results are used only while they are fresh (see Cache).
+
+Cache:
+  Results are stored in ~/.cache/openmeteoutil/
+  Current weather is refreshed after 10 minutes, forecasts after 4 hours.
+
+Exit status:
+  0  Success
+  1  Invalid arguments, city not found, or network error
+`;
 
 export async function main() {
     const allArgs: string[] = process.argv.slice(2).map((a) => a.toLowerCase());
 
-    const args: string[] = allArgs
+    const flags: string[] = allArgs
         .filter((a) => !a.charAt(0).match(/^\p{L}/u))
         .map((a) => a.replace(/^-+/, ""));
 
@@ -28,21 +64,66 @@ export async function main() {
         .filter((a) => a.charAt(0).match(/^\p{L}/u))
         .join(" ");
 
-    const coords: Coords = await coordsClient.getCoords({ city });
+    const flag = flags[0];
 
-    const scope: Scope = args.includes("forecast") ? "forecast" : "current";
+    if (!validFlags.includes(flag)) {
+        console.error(`openmeteoutil: unrecognized option '${flag}'`);
+        printEnd();
+    }
 
-    if (scope == "forecast") {
-        const out = await weatherClient.getForecast(coords);
+    if (flag === "help") {
+        console.log(helptext);
+        process.exit(0);
+    }
+
+    if (flag === "version") {
+        console.log(version);
+        process.exit(0);
+    }
+
+    if (!city) {
+        console.error("Usage: 'openmeteoutil <city>'");
+        printEnd();
+    }
+
+    const scope: Scope = flag === "forecast" ? "forecast" : "current";
+
+    const coords: Coords = await coordsClient.getCoords({ city }).catch((e) => {
+        printError("city", e);
+        process.exit(1);
+    });
+
+    if (scope === "forecast") {
+        const out = await weatherClient.getForecast(coords).catch((e) => {
+            printError("forecast", e);
+            process.exit(1);
+        });
+
         printForecast(out);
-    } else if (scope == "current") {
-        const out = await weatherClient.getWeather(coords);
+    } else if (scope === "current") {
+        const out = await weatherClient.getWeather(coords).catch((e) => {
+            printError("weather", e);
+            process.exit(1);
+        });
+
         printWeather(out);
     }
 }
 
+function printError(scope: string, e: Error) {
+    console.error(
+        `Could not get ${scope}, received error: ${e instanceof Error ? e.message : e}`,
+    );
+    printEnd();
+}
+
+function printEnd() {
+    console.error("Try 'openmeteoutil --help' for more information.");
+    process.exit(1);
+}
+
 export function printWeather(data: Weather) {
-    console.log(`${data.display}: ${data.temp}°C, wind ${data.wind} km/h`);
+    console.log(`${data.display}:\n${data.temp}°C, wind ${data.wind}km/h`);
 }
 
 export function printForecast(data: Forecast) {
@@ -50,15 +131,23 @@ export function printForecast(data: Forecast) {
       ${data.display}:
       `);
 
-    let day: ForecastDay;
+    const header = ["Date", "Min", "Max", "Windgusts"];
+    const widths = [12, 8, 8, 10];
 
-    for (let i = 0; i < data.days.length; i++) {
-        day = data.days[i];
+    const row = (cells: string[]) =>
+        cells.map((c, i) => c.padEnd(widths[i])).join("| ");
 
+    console.log(row(header));
+    console.log(widths.map((w) => "-".repeat(w)).join("+-"));
+
+    for (const day of data.days) {
         console.log(
-            `${day.date}: ${day.min}-${day.max}°C, windgusts ${day.gusts} km/h`,
+            row([day.date, `${day.min}°C`, `${day.max}°C`, `${day.gusts}km/h`]),
         );
     }
 }
 
-main();
+main().catch((e) => {
+    console.error(`Could not run openmeteoutil, got error: ${e}`);
+    process.exit(1);
+});
