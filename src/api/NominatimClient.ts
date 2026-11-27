@@ -36,7 +36,7 @@ const apiLink = ({ city, state = "", country = "" }: Location): string =>
     `&format=json&limit=1`;
 
 const cacheKey = ({ city, state = "", country = "" }: Location): string =>
-    country + ":" + state + ":" + city;
+    [country, state, city].join(":");
 
 export class NominatimClient extends HttpClient {
     constructor(user_agent: string) {
@@ -63,5 +63,9 @@ export class NominatimClient extends HttpClient {
         await CoordCache.put(cacheKey(input), result);
 
         return result;
+    }
+
+    public async clearCache() {
+        await CoordCache.clear();
     }
 }

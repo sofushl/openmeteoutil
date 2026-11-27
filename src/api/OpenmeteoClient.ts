@@ -62,6 +62,9 @@ const ForecastSchema = z.object({
     }),
 });
 
+const cacheKey = ({ lat, lon }: Omit<Coords, "display" | "city">): string =>
+    [lat, lon].join(":");
+
 export class OpenmeteoClient extends HttpClient {
     outdatedForecast: number;
     outdatedWeather: number;
@@ -76,9 +79,9 @@ export class OpenmeteoClient extends HttpClient {
         this.outdatedForecast = outdatedForecast;
     }
 
-    async getWeather({ lat, lon, display, city }: Coords): Promise<Weather> {
+    async getWeather({ lat, lon, display }: Coords): Promise<Weather> {
         const cache = await CurrentCache.get();
-        const value = cache[city];
+        const value = cache[cacheKey({ lat, lon })];
 
         if (value && Date.now() - value.time < this.outdatedWeather)
             return value;
@@ -95,14 +98,14 @@ export class OpenmeteoClient extends HttpClient {
             display: display,
         };
 
-        await CurrentCache.put(city, out);
+        await CurrentCache.put(cacheKey({ lat, lon }), out);
 
         return out;
     }
 
-    async getForecast({ lat, lon, display, city }: Coords): Promise<Forecast> {
+    async getForecast({ lat, lon, display }: Coords): Promise<Forecast> {
         const cache = await ForecastCache.get();
-        const value = cache[city];
+        const value = cache[cacheKey({ lat, lon })];
 
         if (value && Date.now() - value.time < this.outdatedForecast)
             return value;
@@ -132,8 +135,16 @@ export class OpenmeteoClient extends HttpClient {
             display: display,
         };
 
-        await ForecastCache.put(city, out);
+        await ForecastCache.put(cacheKey({ lat, lon }), out);
 
         return out;
+    }
+
+    public async clearForecastCache() {
+        await ForecastCache.clear();
+    }
+
+    public async clearCurrentCache() {
+        await CurrentCache.clear();
     }
 }

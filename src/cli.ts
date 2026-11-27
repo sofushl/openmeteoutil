@@ -22,7 +22,14 @@ const { version } = JSON.parse(
 const weatherClient = new OpenmeteoClient("openmeteoutil.weatherfetcher");
 const coordsClient = new NominatimClient("openmeteoutil.locationfetcher");
 
-const validFlags = ["current", "forecast", "help", "version", undefined];
+const validFlags = [
+    "current",
+    "forecast",
+    "help",
+    "version",
+    "clear",
+    undefined,
+];
 
 const helptext = `
 Usage: openmeteoutil <city> [--current | --forecast]
@@ -35,6 +42,7 @@ Options:
   --forecast    Show the 7-day forecast
   --help        Show this help text and exit
   --version     Show the version and exit
+  --clear       Clear all cached data
 
 Examples:
   openmeteoutil Oslo
@@ -81,6 +89,18 @@ export async function main() {
         process.exit(0);
     }
 
+    if (flag === "clear") {
+        try {
+            await weatherClient.clearForecastCache();
+            await weatherClient.clearCurrentCache();
+            await coordsClient.clearCache();
+        } catch (e: unknown) {
+            printError("clear cache", e);
+        }
+        console.log("Cache successfully cleared");
+        process.exit(0);
+    }
+
     if (!city) {
         console.error("Usage: 'openmeteoutil <city>'");
         printEnd();
@@ -89,20 +109,20 @@ export async function main() {
     const scope: Scope = flag === "forecast" ? "forecast" : "current";
 
     const coords: Coords = await coordsClient.getCoords({ city }).catch((e) => {
-        printError("city", e);
+        printError("get city coords", e);
         process.exit(1);
     });
 
     if (scope === "forecast") {
         const out = await weatherClient.getForecast(coords).catch((e) => {
-            printError("forecast", e);
+            printError("get forecast", e);
             process.exit(1);
         });
 
         printForecast(out);
     } else if (scope === "current") {
         const out = await weatherClient.getWeather(coords).catch((e) => {
-            printError("weather", e);
+            printError("get weather", e);
             process.exit(1);
         });
 
@@ -110,9 +130,9 @@ export async function main() {
     }
 }
 
-function printError(scope: string, e: Error) {
+function printError(scope: string, e: Error | unknown) {
     console.error(
-        `Could not get ${scope}, received error: ${e instanceof Error ? e.message : e}`,
+        `Could not ${scope}, received error: ${e instanceof Error ? e.message : e}`,
     );
     printEnd();
 }

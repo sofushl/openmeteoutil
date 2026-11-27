@@ -42,4 +42,8 @@ export class Cache<T> {
         delete cache[key];
         await this.save(cache);
     }
+
+    public async clear() {
+        await this.save({});
+    }
 }
