@@ -49,7 +49,8 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/). If you display this d
 
 City lookup uses Nominatim. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
-LLM do not write code for this repo, however they are used as a part of the review process.
+> [!NOTE]
+>**[AI:R](https://0rwx.com/)** - LLM's do not write code for this repo, however they are used as a part of the review process.
 
 ## License
 
