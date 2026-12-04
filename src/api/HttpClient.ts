@@ -15,11 +15,13 @@ export class HttpClient {
     protected async get<T extends z.ZodType>(
         schema: T,
         url: string,
+        ms: number,
     ): Promise<z.infer<T>> {
         const res = await fetch(url, {
             headers: {
                 "User-Agent": this.user_agent,
             },
+            signal: AbortSignal.timeout(ms),
         }).catch((e) => {
             throw new Error(
                 `Could not reach endpoint ${url}: ${e instanceof Error ? e.message : String(e)}`,
@@ -27,15 +29,21 @@ export class HttpClient {
         });
 
         if (!res.ok)
-            throw new Error(
-                `Endpoint ${url} returned status: ${res.status}: ${url}`,
-            );
+            throw new Error(`Endpoint ${url} returned status: ${res.status}`);
 
         const out: unknown = await res.json().catch((e) => {
             throw new Error(
                 `Could not get json ${url}: ${e instanceof Error ? e.message : String(e)}`,
             );
         });
-        return schema.parse(out);
+
+        try {
+            return schema.parse(out);
+        } catch (e) {
+            throw new Error(
+                `Unexpected response from ${url}: ${e instanceof Error ? e.message : String(e)}`,
+                { cause: e },
+            );
+        }
     }
 }

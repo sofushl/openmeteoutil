@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { HttpClient } from "./HttpClient.js";
 import { Cache } from "../Cache.js";
+import { setTimeout } from "node:timers/promises";
 
 export type Location = {
     city: string;
@@ -15,15 +16,15 @@ export type Location = {
 
 const NominatimSchema = z.array(
     z.object({
-        lat: z.coerce.number(),
-        lon: z.coerce.number(),
+        lat: z.number(),
+        lon: z.number(),
         display_name: z.string(),
     }),
 );
 
 const CoordsSchema = z.object({
-    lat: z.coerce.number(),
-    lon: z.coerce.number(),
+    lat: z.number(),
+    lon: z.number(),
     display: z.string(),
     city: z.string(),
 });
@@ -38,16 +39,27 @@ const apiLink = ({ city, state = "", country = "" }: Location): string =>
     `&format=json&limit=1`;
 
 const cacheKey = ({ city, state = "", country = "" }: Location): string =>
-    [country, state, city].join(":");
+    [country, state, city].join(":").toLowerCase();
 
 export class NominatimClient extends HttpClient {
+    private timeout: number;
+
+    public constructor(user_agent: string, timeoutMs: number = 10000) {
+        super(user_agent);
+        this.timeout = timeoutMs;
+    }
     public async getCoords(input: Location): Promise<Coords> {
         const cache = await CoordCache.get();
         const value = cache[cacheKey(input)];
 
         if (value) return value;
 
-        const data = await this.get(NominatimSchema, apiLink(input));
+        await throttle();
+        const data = await this.get(
+            NominatimSchema,
+            apiLink(input),
+            this.timeout,
+        );
 
         if (!data[0]) throw new Error("Response was empty");
 
@@ -66,4 +78,13 @@ export class NominatimClient extends HttpClient {
     public async clearCache() {
         await CoordCache.clear();
     }
+}
+
+let nextSlot: number = 0;
+
+async function throttle(): Promise<void> {
+    const now = Date.now();
+    const start = Math.max(now, nextSlot);
+    nextSlot = start + 1100;
+    await setTimeout(start - now);
 }

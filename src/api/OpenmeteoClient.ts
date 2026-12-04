@@ -23,21 +23,21 @@ export type Scope = "forecast" | "current";
 
 const WeatherSchema = z.object({
     display: z.optional(z.string()),
-    time: z.coerce.number(),
-    temp: z.coerce.number(),
-    wind: z.coerce.number(),
+    time: z.number(),
+    temp: z.number(),
+    wind: z.number(),
 });
 
 const ForecastDaySchema = z.object({
     date: z.string(),
-    max: z.coerce.number(),
-    min: z.coerce.number(),
-    gusts: z.coerce.number(),
+    max: z.number(),
+    min: z.number(),
+    gusts: z.number(),
 });
 
 const ForecastSchema = z.object({
     days: z.array(ForecastDaySchema),
-    time: z.coerce.number(),
+    time: z.number(),
     display: z.optional(z.string()),
 });
 
@@ -70,15 +70,18 @@ const cacheKey = ({ lat, lon }: Omit<Coords, "display" | "city">): string =>
 export class OpenmeteoClient extends HttpClient {
     private outdatedForecast: number;
     private outdatedWeather: number;
+    private timeout: number;
 
     public constructor(
         user_agent: string,
         outdatedForecast: number = 4 * 60 * 60 * 1000,
         outdatedWeather: number = 10 * 60 * 1000,
+        timeoutMs: number = 10000,
     ) {
         super(user_agent);
         this.outdatedWeather = outdatedWeather;
         this.outdatedForecast = outdatedForecast;
+        this.timeout = timeoutMs;
     }
 
     public async getWeather({ lat, lon, display }: Coords): Promise<Weather> {
@@ -91,6 +94,7 @@ export class OpenmeteoClient extends HttpClient {
         const data = await this.get(
             CurrentApiSchema,
             apiLink({ lat: lat, lon: lon }, "current"),
+            this.timeout,
         );
 
         const out: Weather = {
@@ -115,6 +119,7 @@ export class OpenmeteoClient extends HttpClient {
         const data = await this.get(
             ForecastApiSchema,
             apiLink({ lat: lat, lon: lon }, "forecast"),
+            this.timeout,
         );
 
         const dayData = data.daily;
