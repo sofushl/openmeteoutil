@@ -1,7 +1,7 @@
 {
     "name": "openmeteoutil",
     "private": false,
-    "version": "2.1.1",
+    "version": "2.2.0",
     "description": "Simple openmeteo interface using openstreetmap.",
     "type": "module",
     "main": "./dist/index.js",
@@ -49,16 +49,16 @@
         "url": "https://github.com/sofushl/openmeteoutil/issues"
     },
     "dependencies": {
-        "oxlint-tsgolint": "^7.0.2009",
         "zod": "^4.6.7"
     },
     "devDependencies": {
         "@commitlint/cli": "^21.3.0",
         "@commitlint/config-conventional": "^21.3.0",
-        "@types/node": "^26.0.0",
+        "@types/node": "^26.6.11",
         "husky": "^9.1.7",
         "lint-staged": "^17.6.3",
         "oxlint": "^1.96.0",
+        "oxlint-tsgolint": "^7.0.2009",
         "prettier": "^3.10.2",
         "typescript": "^7.0.2"
     },
