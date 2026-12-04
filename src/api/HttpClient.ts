@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 
-import type z from "zod";
+import { type z } from "zod";
 
 export class HttpClient {
     protected user_agent: string;
@@ -22,7 +22,7 @@ export class HttpClient {
             },
         }).catch((e) => {
             throw new Error(
-                `Could not reach endpoint ${url}: ${(e as Error).message}`,
+                `Could not reach endpoint ${url}: ${e instanceof Error ? e.message : String(e)}`,
             );
         });
 
@@ -31,8 +31,11 @@ export class HttpClient {
                 `Endpoint ${url} returned status: ${res.status}: ${url}`,
             );
 
-        const out = await res.json();
-
+        const out: unknown = await res.json().catch((e) => {
+            throw new Error(
+                `Could not get json ${url}: ${e instanceof Error ? e.message : String(e)}`,
+            );
+        });
         return schema.parse(out);
     }
 }

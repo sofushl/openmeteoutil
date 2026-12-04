@@ -13,7 +13,7 @@ export type Location = {
     country?: string;
 };
 
-const NominatimScheme = z.array(
+const NominatimSchema = z.array(
     z.object({
         lat: z.coerce.number(),
         lon: z.coerce.number(),
@@ -21,14 +21,16 @@ const NominatimScheme = z.array(
     }),
 );
 
-export type Coords = {
-    lat: number;
-    lon: number;
-    display: string;
-    city: string;
-};
+const CoordsSchema = z.object({
+    lat: z.coerce.number(),
+    lon: z.coerce.number(),
+    display: z.string(),
+    city: z.string(),
+});
 
-const CoordCache = new Cache<Coords>("cities.json");
+export type Coords = z.infer<typeof CoordsSchema>;
+
+const CoordCache = new Cache(CoordsSchema, "cities.json");
 
 const apiLink = ({ city, state = "", country = "" }: Location): string =>
     `https://nominatim.openstreetmap.org/search?` +
@@ -39,19 +41,15 @@ const cacheKey = ({ city, state = "", country = "" }: Location): string =>
     [country, state, city].join(":");
 
 export class NominatimClient extends HttpClient {
-    constructor(user_agent: string) {
-        super(user_agent);
-    }
-
-    async getCoords(input: Location): Promise<Coords> {
+    public async getCoords(input: Location): Promise<Coords> {
         const cache = await CoordCache.get();
         const value = cache[cacheKey(input)];
 
         if (value) return value;
 
-        const data = await this.get(NominatimScheme, apiLink(input));
+        const data = await this.get(NominatimSchema, apiLink(input));
 
-        if (!data.length) throw new Error("Response was empty");
+        if (!data[0]) throw new Error("Response was empty");
 
         const result = {
             lat: data[0].lat,

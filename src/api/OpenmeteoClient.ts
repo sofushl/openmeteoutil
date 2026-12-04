@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 
-import { Coords } from "./NominatimClient.js";
+import { type Coords } from "./NominatimClient.js";
 import { z } from "zod";
 import { HttpClient } from "./HttpClient.js";
 import { Cache } from "../Cache.js";
@@ -15,45 +15,47 @@ const apiLink = (
     return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${
         scope === "current"
             ? "current=temperature_2m,wind_speed_10m"
-            : scope === "forecast"
-              ? "daily=temperature_2m_max,temperature_2m_min,wind_gusts_10m_max"
-              : ""
+            : "daily=temperature_2m_max,temperature_2m_min,wind_gusts_10m_max"
     }&timezone=auto`;
 };
 
 export type Scope = "forecast" | "current";
 
-export type Weather = {
-    display?: string;
-    time: number;
-    temp: number;
-    wind: number;
-};
+const WeatherSchema = z.object({
+    display: z.optional(z.string()),
+    time: z.coerce.number(),
+    temp: z.coerce.number(),
+    wind: z.coerce.number(),
+});
 
-export type ForecastDay = {
-    date: string;
-    max: number;
-    min: number;
-    gusts: number;
-};
+const ForecastDaySchema = z.object({
+    date: z.string(),
+    max: z.coerce.number(),
+    min: z.coerce.number(),
+    gusts: z.coerce.number(),
+});
 
-export type Forecast = {
-    days: ForecastDay[];
-    time: number;
-    display?: string;
-};
+const ForecastSchema = z.object({
+    days: z.array(ForecastDaySchema),
+    time: z.coerce.number(),
+    display: z.optional(z.string()),
+});
 
-const CurrentCache = new Cache<Weather>("current.json");
-const ForecastCache = new Cache<Forecast>("forecast.json");
+export type Weather = z.infer<typeof WeatherSchema>;
+export type ForecastDay = z.infer<typeof ForecastDaySchema>;
+export type Forecast = z.infer<typeof ForecastSchema>;
 
-const CurrentSchema = z.object({
+const CurrentCache = new Cache(WeatherSchema, "current.json");
+const ForecastCache = new Cache(ForecastSchema, "forecast.json");
+
+const CurrentApiSchema = z.object({
     current: z.object({
         temperature_2m: z.number(),
         wind_speed_10m: z.number(),
     }),
 });
 
-const ForecastSchema = z.object({
+const ForecastApiSchema = z.object({
     daily: z.object({
         time: z.array(z.string()),
         temperature_2m_max: z.array(z.number()),
@@ -66,10 +68,10 @@ const cacheKey = ({ lat, lon }: Omit<Coords, "display" | "city">): string =>
     [lat, lon].join(":");
 
 export class OpenmeteoClient extends HttpClient {
-    outdatedForecast: number;
-    outdatedWeather: number;
+    private outdatedForecast: number;
+    private outdatedWeather: number;
 
-    constructor(
+    public constructor(
         user_agent: string,
         outdatedForecast: number = 4 * 60 * 60 * 1000,
         outdatedWeather: number = 10 * 60 * 1000,
@@ -79,7 +81,7 @@ export class OpenmeteoClient extends HttpClient {
         this.outdatedForecast = outdatedForecast;
     }
 
-    async getWeather({ lat, lon, display }: Coords): Promise<Weather> {
+    public async getWeather({ lat, lon, display }: Coords): Promise<Weather> {
         const cache = await CurrentCache.get();
         const value = cache[cacheKey({ lat, lon })];
 
@@ -87,14 +89,14 @@ export class OpenmeteoClient extends HttpClient {
             return value;
 
         const data = await this.get(
-            CurrentSchema,
+            CurrentApiSchema,
             apiLink({ lat: lat, lon: lon }, "current"),
         );
 
         const out: Weather = {
             time: Date.now(),
-            temp: Number(data.current.temperature_2m),
-            wind: Number(data.current.wind_speed_10m),
+            temp: data.current.temperature_2m,
+            wind: data.current.wind_speed_10m,
             display: display,
         };
 
@@ -103,7 +105,7 @@ export class OpenmeteoClient extends HttpClient {
         return out;
     }
 
-    async getForecast({ lat, lon, display }: Coords): Promise<Forecast> {
+    public async getForecast({ lat, lon, display }: Coords): Promise<Forecast> {
         const cache = await ForecastCache.get();
         const value = cache[cacheKey({ lat, lon })];
 
@@ -111,22 +113,29 @@ export class OpenmeteoClient extends HttpClient {
             return value;
 
         const data = await this.get(
-            ForecastSchema,
+            ForecastApiSchema,
             apiLink({ lat: lat, lon: lon }, "forecast"),
         );
+
+        const dayData = data.daily;
 
         const outWeatherData: ForecastDay[] = [];
 
         for (let i = 0; i < 7; i++) {
-            outWeatherData.push({
-                date: data.daily.time[i],
+            const date = dayData.time[i];
+            const max = dayData.temperature_2m_max[i];
+            const min = dayData.temperature_2m_min[i];
+            const gusts = dayData.wind_gusts_10m_max[i];
 
-                max: Number(data.daily.temperature_2m_max[i]),
+            if (
+                date === undefined ||
+                max === undefined ||
+                min === undefined ||
+                gusts === undefined
+            )
+                throw new Error("Response was invalid");
 
-                min: Number(data.daily.temperature_2m_min[i]),
-
-                gusts: Number(data.daily.wind_gusts_10m_max[i]),
-            });
+            outWeatherData.push({ date, max, min, gusts });
         }
 
         const out: Forecast = {

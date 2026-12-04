@@ -9,15 +9,19 @@ import { readFileSync } from "node:fs";
 
 import {
     OpenmeteoClient,
-    Scope,
-    Forecast,
-    Weather,
+    type Scope,
+    type Forecast,
+    type Weather,
 } from "./api/OpenmeteoClient.js";
-import { NominatimClient, Coords } from "./api/NominatimClient.js";
+import { NominatimClient, type Coords } from "./api/NominatimClient.js";
+import { z } from "zod";
 
-const { version } = JSON.parse(
-    readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
-) as { version: string };
+const schema = z.object({ version: z.string() });
+const { version } = schema.parse(
+    JSON.parse(
+        readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
+    ),
+);
 
 const weatherClient = new OpenmeteoClient("openmeteoutil.weatherfetcher");
 const coordsClient = new NominatimClient("openmeteoutil.locationfetcher");
@@ -66,7 +70,7 @@ export async function main() {
 
     const flags: string[] = allArgs
         .filter((a) => !a.charAt(0).match(/^\p{L}/u))
-        .map((a) => a.replace(/^-+/, ""));
+        .map((a) => a.replace(/^-+/u, ""));
 
     const city: string = allArgs
         .filter((a) => a.charAt(0).match(/^\p{L}/u))
@@ -120,7 +124,7 @@ export async function main() {
         });
 
         printForecast(out);
-    } else if (scope === "current") {
+    } else {
         const out = await weatherClient.getWeather(coords).catch((e) => {
             printError("get weather", e);
             process.exit(1);
@@ -130,9 +134,9 @@ export async function main() {
     }
 }
 
-function printError(scope: string, e: Error | unknown) {
+function printError(scope: string, e: unknown) {
     console.error(
-        `Could not ${scope}, received error: ${e instanceof Error ? e.message : e}`,
+        `Could not ${scope}, received error: ${e instanceof Error ? e.message : String(e)}`,
     );
     printEnd();
 }
@@ -155,7 +159,7 @@ export function printForecast(data: Forecast) {
     const widths = [12, 8, 8, 10];
 
     const row = (cells: string[]) =>
-        cells.map((c, i) => c.padEnd(widths[i])).join("| ");
+        cells.map((c, i) => c.padEnd(widths[i] ?? 10)).join("| ");
 
     console.log(row(header));
     console.log(widths.map((w) => "-".repeat(w)).join("+-"));
