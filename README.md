@@ -2,7 +2,7 @@
 
 Simple Open-Meteo interface using OpenStreetMap (Nominatim) for city lookup.
 
-This library handles caching for you, such that you are compliant with the Nominatim terms of use.
+This library handles caching and throttling for you, such that you are compliant with the Nominatim terms of use.
 
 ## CLI
 
@@ -10,6 +10,8 @@ This library handles caching for you, such that you are compliant with the Nomin
 npx openmeteoutil <city> --current   # current weather (default)
 npx openmeteoutil <city> --forecast  # 7-day forecast
 npx openmeteoutil --clear            # clear all cached data
+npx openmeteoutil --help             # display help text
+npx openmeteoutil --clear            # display version
 ```
 
 ### Cache
@@ -19,6 +21,7 @@ Weather reports fetched: `~/.cache/openmeteoutil/current.json`
 Weather forecasts fetched: `~/.cache/openmeteoutil/forecast.json`
 
 Default refresh times: current: 10 minutes, forecast: 4 hours.
+Default request timeout: 10000 ms
 
 To run the demo from a clone: `npm start -- <city>`.
 
