@@ -65,18 +65,22 @@ Exit status:
   1  Invalid arguments, city not found, or network error
 `;
 
-export async function main() {
-    const allArgs: string[] = process.argv.slice(2).map((a) => a.toLowerCase());
+async function main() {
+    const allArgs: string[] = process.argv.slice(2);
 
     const flags: string[] = allArgs
-        .filter((a) => !a.charAt(0).match(/^\p{L}/u))
-        .map((a) => a.replace(/^-+/u, ""));
+        .filter((a) => a.startsWith("-"))
+        .map((a) => a.replace(/^-+/u, ""))
+        .map((a) => a.toLowerCase());
 
-    const city: string = allArgs
-        .filter((a) => a.charAt(0).match(/^\p{L}/u))
-        .join(" ");
+    const city: string = allArgs.filter((a) => !a.startsWith("-")).join(" ");
 
     const flag = flags[0];
+
+    if (flags.length > 1) {
+        console.error(`openmeteoutil: can not parse more than one flag`);
+        printEnd();
+    }
 
     if (!validFlags.includes(flag)) {
         console.error(`openmeteoutil: unrecognized option '${flag}'`);
@@ -146,11 +150,11 @@ function printEnd() {
     process.exit(1);
 }
 
-export function printWeather(data: Weather) {
+function printWeather(data: Weather) {
     console.log(`${data.display}:\n${data.temp}°C, wind ${data.wind}km/h`);
 }
 
-export function printForecast(data: Forecast) {
+function printForecast(data: Forecast) {
     console.log(`
       ${data.display}:
       `);
