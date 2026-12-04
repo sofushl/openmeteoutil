@@ -1,7 +1,7 @@
 {
     "name": "openmeteoutil",
     "private": false,
-    "version": "2.1.0",
+    "version": "2.1.1",
     "description": "Simple openmeteo interface using openstreetmap.",
     "type": "module",
     "main": "./dist/index.js",
@@ -68,6 +68,11 @@
         ],
         "*.ts": [
             "oxlint --type-aware --import-plugin -c .oxlintrc.json"
+        ]
+    },
+    "commitlint": {
+        "extends": [
+            "@commitlint/config-conventional"
         ]
     }
 }
