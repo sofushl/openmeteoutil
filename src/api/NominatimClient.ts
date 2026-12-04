@@ -16,8 +16,8 @@ export type Location = {
 
 const NominatimSchema = z.array(
     z.object({
-        lat: z.number(),
-        lon: z.number(),
+        lat: z.coerce.number(),
+        lon: z.coerce.number(),
         display_name: z.string(),
     }),
 );
