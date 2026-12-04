@@ -3,16 +3,16 @@
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 
-import { z } from "zod";
+import type z from "zod";
 
 export class HttpClient {
-    user_agent: string;
+    protected user_agent: string;
 
-    constructor(user_agent: string) {
+    public constructor(user_agent: string) {
         this.user_agent = user_agent;
     }
 
-    async get<T extends z.ZodType>(
+    protected async get<T extends z.ZodType>(
         schema: T,
         url: string,
     ): Promise<z.infer<T>> {

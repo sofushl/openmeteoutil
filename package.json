@@ -27,7 +27,10 @@
         "build": "tsc -p .",
         "prepack": "npm run build",
         "dev": "tsc --watch",
-        "start": "npm run build && node dist/cli.js"
+        "start": "npm run build && node dist/cli.js",
+        "lint": "oxlint --type-aware --import-plugin -c .oxlintrc.json .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
     },
     "keywords": [
         "openmeteo",
@@ -45,10 +48,13 @@
         "url": "https://github.com/sofushl/openmeteoutil/issues"
     },
     "dependencies": {
+        "oxlint-tsgolint": "^7.0.2009",
         "zod": "^4.6.7"
     },
     "devDependencies": {
         "@types/node": "^26.0.0",
+        "oxlint": "^1.96.0",
+        "prettier": "^3.10.2",
         "typescript": "^7.0.2"
     }
 }
