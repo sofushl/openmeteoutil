@@ -7,7 +7,7 @@
         "perf": "warn",
         "pedantic": "warn",
         "style": "off",
-        "restriction": "warn"
+        "restriction": "off"
     },
     "rules": {
         "typescript/consistent-type-imports": [

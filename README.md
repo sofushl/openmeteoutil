@@ -1,9 +1,11 @@
 # openmeteoutil
+
 Simple Open-Meteo interface using OpenStreetMap (Nominatim) for city lookup.
 
 This library handles caching for you, such that you are compliant with the Nominatim terms of use.
 
 ## CLI
+
 ```bash
 npx openmeteoutil <city> --current   # current weather (default)
 npx openmeteoutil <city> --forecast  # 7-day forecast
@@ -21,6 +23,7 @@ Default refresh times: current: 10 minutes, forecast: 4 hours.
 To run the demo from a clone: `npm start -- <city>`.
 
 ## Library
+
 ```ts
 import { OpenmeteoClient, NominatimClient } from "openmeteoutil";
 
@@ -31,12 +34,13 @@ const coords = await nominatim.getCoords({ city: "Oslo" });
 const now = await openmeteo.getWeather(coords);
 const week = await openmeteo.getForecast(coords);
 
-await nominatim.clearCache();      // clear cached locations
-await openmeteo.clearCurrentCache();  // clear cached weather reports
+await nominatim.clearCache(); // clear cached locations
+await openmeteo.clearCurrentCache(); // clear cached weather reports
 await openmeteo.clearForecastCache(); // clear cached forecasts
 ```
 
-### Exports: 
+### Exports:
+
 Classes: `NominatimClient`, `OpenmeteoClient`
 
 Types: `Coords`, `Location`, `Weather`, `Forecast`, `ForecastDay`
@@ -50,7 +54,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/). If you display this d
 City lookup uses Nominatim. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 > [!NOTE]
->**[AI:R](https://0rwx.com/)** - LLM's do not write code for this repo, however they are used as a part of the review process.
+> **[AI:R](https://0rwx.com/)** LLM's do not write code for this repo, however they are used as a part of the review process.
 
 ## License
 
