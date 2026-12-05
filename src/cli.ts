@@ -112,7 +112,7 @@ async function main(): Promise<void> {
 
     const flag: string | undefined = flags.shift();
 
-    if (flags.length > 1) {
+    if (flags.length > 0) {
         console.error(`openmeteoutil: can not parse more than one flag`);
         printEnd();
     }
