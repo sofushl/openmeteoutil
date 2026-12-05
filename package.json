@@ -24,13 +24,14 @@
     },
     "scripts": {
         "prebuild": "rm -rf ./dist",
-        "build": "tsc -p .",
-        "prepack": "npm run build",
-        "dev": "tsc --watch",
-        "start": "npm run build && node dist/cli.js",
+        "build": "tsrs -p .",
+        "prepack": "bun run build",
+        "dev": "tsrs --watch -p .",
+        "start": "bun run build && node dist/cli.js",
+        "typecheck": "tsrs --noEmit -p .",
         "lint": "oxlint --type-aware --import-plugin -c .oxlintrc.json .",
-        "format": "prettier --write ./src/",
-        "format:check": "prettier --check ./src/",
+        "format": "oxfmt src",
+        "format:check": "oxfmt --check src",
         "prepare": "husky"
     },
     "keywords": [
@@ -53,26 +54,19 @@
     },
     "devDependencies": {
         "@commitlint/cli": "^21.3.0",
-        "@commitlint/config-conventional": "^21.3.0",
         "@types/node": "^26.6.11",
         "husky": "^9.1.7",
-        "lint-staged": "^17.6.3",
+        "oxfmt": "^0.81.0",
         "oxlint": "^1.96.0",
         "oxlint-tsgolint": "^7.0.2009",
-        "prettier": "^3.10.2",
-        "typescript": "^7.0.2"
-    },
-    "lint-staged": {
-        "*.{ts,js,json,md}": [
-            "prettier --write"
-        ],
-        "*.ts": [
-            "oxlint --type-aware --import-plugin -c .oxlintrc.json"
-        ]
+        "tsrs": "7.1.0-beta.tsrs9"
     },
     "commitlint": {
-        "extends": [
-            "@commitlint/config-conventional"
-        ]
+        "rules": {
+            "type-empty": [
+                2,
+                "never"
+            ]
+        }
     }
 }
