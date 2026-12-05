@@ -11,12 +11,12 @@ import { OpenmeteoClient } from "./api/OpenmeteoClient.js";
 import type { Scope, Forecast, Weather } from "./api/OpenmeteoClient.js";
 import { NominatimClient } from "./api/NominatimClient.js";
 import type { Coords } from "./api/NominatimClient.js";
+
 import { z } from "zod";
 
 const schema = z.object({ version: z.string() });
 const { version } = schema.parse(
     JSON.parse(
-        // oxlint-disable-next-line node/no-sync -- one-time read at startup
         readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     ),
 );
