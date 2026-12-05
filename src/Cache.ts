@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, isAbsolute } from "node:path";
+import path from "node:path";
 import { z } from "zod";
 
 export class Cache<T extends z.ZodType> {
@@ -15,18 +15,21 @@ export class Cache<T extends z.ZodType> {
 
     public constructor(schema: T, name: string) {
         const xdg = process.env.XDG_CACHE_HOME;
-        const base = xdg && isAbsolute(xdg) ? xdg : join(homedir(), ".cache");
-        this.path = join(base, "openmeteoutil", name);
+        const base =
+            xdg && path.isAbsolute(xdg) ? xdg : path.join(homedir(), ".cache");
+        this.path = path.join(base, "openmeteoutil", name);
         this.schema = z.record(z.string(), schema);
     }
 
     private cachePromise: Promise<Record<string, z.infer<T>>> | undefined;
-    public get = async () => (this.cachePromise ??= this.load());
+    public async get(): Promise<Record<string, z.infer<T>>> {
+        const cache = await (this.cachePromise ??= this.load());
+        return cache;
+    }
 
     private async load(): Promise<Record<string, z.infer<T>>> {
-        let raw: string;
         try {
-            raw = await readFile(this.path, "utf8");
+            const raw = await readFile(this.path, "utf8");
             const result = this.schema.safeParse(JSON.parse(raw));
             if (!result.success) {
                 return {};
@@ -50,7 +53,7 @@ export class Cache<T extends z.ZodType> {
     private async save(cache: Record<string, z.infer<T>>): Promise<void> {
         const temp = `${this.path}.${process.pid}.${randomUUID()}.tmp`;
         try {
-            await mkdir(dirname(this.path), { recursive: true });
+            await mkdir(path.dirname(this.path), { recursive: true });
             await writeFile(temp, JSON.stringify(cache, null, 2), "utf8");
             await rename(temp, this.path);
         } catch (error) {
@@ -62,19 +65,19 @@ export class Cache<T extends z.ZodType> {
         }
     }
 
-    public async put(key: string, entry: z.infer<T>) {
+    public async put(key: string, entry: z.infer<T>): Promise<void> {
         const cache: Record<string, z.infer<T>> = await this.get();
         cache[key] = entry;
         await this.save(cache);
     }
 
-    public async pop(key: string) {
+    public async pop(key: string): Promise<void> {
         const cache: Record<string, z.infer<T>> = await this.get();
         delete cache[key];
         await this.save(cache);
     }
 
-    public async clear() {
+    public async clear(): Promise<void> {
         await this.save({});
         this.cachePromise = Promise.resolve({});
     }

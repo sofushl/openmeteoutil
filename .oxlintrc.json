@@ -33,6 +33,7 @@
         "typescript/no-unsafe-call": "error",
         "typescript/no-explicit-any": "error",
         "typescript/no-inferrable-types": "off",
+        "typescript/no-dynamic-delete": "off",
         "eslint/sort-imports": "off",
         "eslint/no-duplicate-imports": "off",
         "eslint/max-statements": "off",
@@ -69,7 +70,8 @@
         ],
         "unicorn/no-null": "off",
         "eslint/no-void": "off",
-        "eslint/no-undefined": "off"
+        "eslint/no-undefined": "off",
+        "node/no-process-env": "off"
     },
     "overrides": [
         {

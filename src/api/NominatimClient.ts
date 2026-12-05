@@ -88,7 +88,7 @@ export class NominatimClient extends HttpClient {
         return result;
     }
 
-    public async clearCache() {
+    public async clearCache(): Promise<void> {
         await CoordCache.clear();
     }
 }

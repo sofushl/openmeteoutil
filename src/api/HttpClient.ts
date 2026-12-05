@@ -22,7 +22,7 @@ export class HttpClient {
                 "User-Agent": this.user_agent,
             },
             signal: AbortSignal.timeout(ms),
-        }).catch((error) => {
+        }).catch((error: unknown) => {
             throw new Error(
                 `Could not reach endpoint ${url}: ${error instanceof Error ? error.message : String(error)}`,
             );
@@ -32,7 +32,7 @@ export class HttpClient {
             throw new Error(`Endpoint ${url} returned status: ${res.status}`);
         }
 
-        const out: unknown = await res.json().catch((error) => {
+        const out: unknown = await res.json().catch((error: unknown) => {
             throw new Error(
                 `Could not get json ${url}: ${error instanceof Error ? error.message : String(error)}`,
             );

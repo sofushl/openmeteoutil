@@ -16,6 +16,7 @@ import { z } from "zod";
 const schema = z.object({ version: z.string() });
 const { version } = schema.parse(
     JSON.parse(
+        // oxlint-disable-next-line node/no-sync -- one-time read at startup
         readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     ),
 );
@@ -152,29 +153,33 @@ async function main(): Promise<void> {
 
     const coords: Coords = await coordsClient
         .getCoords({ city })
-        .catch((error) => {
+        .catch((error: unknown) => {
             printError("get city coords", error);
             process.exit(1);
         });
 
     if (scope === "forecast") {
-        const out = await weatherClient.getForecast(coords).catch((error) => {
-            printError("get forecast", error);
-            process.exit(1);
-        });
+        const out = await weatherClient
+            .getForecast(coords)
+            .catch((error: unknown) => {
+                printError("get forecast", error);
+                process.exit(1);
+            });
 
         printForecast(out);
     } else {
-        const out = await weatherClient.getWeather(coords).catch((error) => {
-            printError("get weather", error);
-            process.exit(1);
-        });
+        const out = await weatherClient
+            .getWeather(coords)
+            .catch((error: unknown) => {
+                printError("get weather", error);
+                process.exit(1);
+            });
 
         printWeather(out);
     }
 }
 
-await main().catch((error) => {
-    console.error(`Could not run openmeteoutil, got error: ${error}`);
+await main().catch((error: unknown) => {
+    console.error(`Could not run openmeteoutil, got error: ${String(error)}`);
     process.exit(1);
 });
