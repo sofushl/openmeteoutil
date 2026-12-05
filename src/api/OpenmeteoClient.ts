@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 
-import { type Coords } from "./NominatimClient.js";
+import type { Coords } from "./NominatimClient.js";
 import { z } from "zod";
 import { HttpClient } from "./HttpClient.js";
 import { Cache } from "../Cache.js";
@@ -11,13 +11,12 @@ import { Cache } from "../Cache.js";
 const apiLink = (
     { lat, lon }: Omit<Coords, "display" | "city">,
     scope: Scope,
-): string => {
-    return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${
+): string =>
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${
         scope === "current"
             ? "current=temperature_2m,wind_speed_10m"
             : "daily=temperature_2m_max,temperature_2m_min,wind_gusts_10m_max"
     }&timezone=auto`;
-};
 
 export type Scope = "forecast" | "current";
 
@@ -68,15 +67,15 @@ const cacheKey = ({ lat, lon }: Omit<Coords, "display" | "city">): string =>
     [lat, lon].join(":");
 
 export class OpenmeteoClient extends HttpClient {
-    private outdatedForecast: number;
-    private outdatedWeather: number;
-    private timeout: number;
+    private readonly outdatedForecast: number;
+    private readonly outdatedWeather: number;
+    private readonly timeout: number;
 
     public constructor(
         user_agent: string,
         outdatedForecast: number = 4 * 60 * 60 * 1000,
         outdatedWeather: number = 10 * 60 * 1000,
-        timeoutMs: number = 10000,
+        timeoutMs: number = 10_000,
     ) {
         super(user_agent);
         this.outdatedWeather = outdatedWeather;
@@ -88,12 +87,13 @@ export class OpenmeteoClient extends HttpClient {
         const cache = await CurrentCache.get();
         const value = cache[cacheKey({ lat, lon })];
 
-        if (value && Date.now() - value.time < this.outdatedWeather)
+        if (value && Date.now() - value.time < this.outdatedWeather) {
             return value;
+        }
 
         const data = await this.get(
             CurrentApiSchema,
-            apiLink({ lat: lat, lon: lon }, "current"),
+            apiLink({ lat, lon }, "current"),
             this.timeout,
         );
 
@@ -101,7 +101,7 @@ export class OpenmeteoClient extends HttpClient {
             time: Date.now(),
             temp: data.current.temperature_2m,
             wind: data.current.wind_speed_10m,
-            display: display,
+            display,
         };
 
         await CurrentCache.put(cacheKey({ lat, lon }), out);
@@ -113,12 +113,13 @@ export class OpenmeteoClient extends HttpClient {
         const cache = await ForecastCache.get();
         const value = cache[cacheKey({ lat, lon })];
 
-        if (value && Date.now() - value.time < this.outdatedForecast)
+        if (value && Date.now() - value.time < this.outdatedForecast) {
             return value;
+        }
 
         const data = await this.get(
             ForecastApiSchema,
-            apiLink({ lat: lat, lon: lon }, "forecast"),
+            apiLink({ lat, lon }, "forecast"),
             this.timeout,
         );
 
@@ -137,8 +138,9 @@ export class OpenmeteoClient extends HttpClient {
                 max === undefined ||
                 min === undefined ||
                 gusts === undefined
-            )
+            ) {
                 throw new Error("Response was invalid");
+            }
 
             outWeatherData.push({ date, max, min, gusts });
         }
@@ -146,7 +148,7 @@ export class OpenmeteoClient extends HttpClient {
         const out: Forecast = {
             time: Date.now(),
             days: outWeatherData,
-            display: display,
+            display,
         };
 
         await ForecastCache.put(cacheKey({ lat, lon }), out);

@@ -8,11 +8,11 @@ import { HttpClient } from "./HttpClient.js";
 import { Cache } from "../Cache.js";
 import { setTimeout } from "node:timers/promises";
 
-export type Location = {
+export interface Location {
     city: string;
     state?: string;
     country?: string;
-};
+}
 
 const NominatimSchema = z.array(
     z.object({
@@ -42,9 +42,9 @@ const cacheKey = ({ city, state = "", country = "" }: Location): string =>
     [country, state, city].join(":").toLowerCase();
 
 export class NominatimClient extends HttpClient {
-    private timeout: number;
+    private readonly timeout: number;
 
-    public constructor(user_agent: string, timeoutMs: number = 10000) {
+    public constructor(user_agent: string, timeoutMs: number = 10_000) {
         super(user_agent);
         this.timeout = timeoutMs;
     }
@@ -52,7 +52,9 @@ export class NominatimClient extends HttpClient {
         const cache = await CoordCache.get();
         const value = cache[cacheKey(input)];
 
-        if (value) return value;
+        if (value) {
+            return value;
+        }
 
         await throttle();
         const data = await this.get(
@@ -61,7 +63,9 @@ export class NominatimClient extends HttpClient {
             this.timeout,
         );
 
-        if (!data[0]) throw new Error("Response was empty");
+        if (!data[0]) {
+            throw new Error("Response was empty");
+        }
 
         const result = {
             lat: data[0].lat,

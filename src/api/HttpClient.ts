@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-3.0-or-later
  */
 
-import { type z } from "zod";
+import type { z } from "zod";
 
 export class HttpClient {
     protected user_agent: string;
@@ -22,27 +22,28 @@ export class HttpClient {
                 "User-Agent": this.user_agent,
             },
             signal: AbortSignal.timeout(ms),
-        }).catch((e) => {
+        }).catch((error) => {
             throw new Error(
-                `Could not reach endpoint ${url}: ${e instanceof Error ? e.message : String(e)}`,
+                `Could not reach endpoint ${url}: ${error instanceof Error ? error.message : String(error)}`,
             );
         });
 
-        if (!res.ok)
+        if (!res.ok) {
             throw new Error(`Endpoint ${url} returned status: ${res.status}`);
+        }
 
-        const out: unknown = await res.json().catch((e) => {
+        const out: unknown = await res.json().catch((error) => {
             throw new Error(
-                `Could not get json ${url}: ${e instanceof Error ? e.message : String(e)}`,
+                `Could not get json ${url}: ${error instanceof Error ? error.message : String(error)}`,
             );
         });
 
         try {
             return schema.parse(out);
-        } catch (e) {
+        } catch (error) {
             throw new Error(
-                `Unexpected response from ${url}: ${e instanceof Error ? e.message : String(e)}`,
-                { cause: e },
+                `Unexpected response from ${url}: ${error instanceof Error ? error.message : String(error)}`,
+                { cause: error },
             );
         }
     }

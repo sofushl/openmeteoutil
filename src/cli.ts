@@ -7,33 +7,30 @@
 
 import { readFileSync } from "node:fs";
 
-import {
-    OpenmeteoClient,
-    type Scope,
-    type Forecast,
-    type Weather,
-} from "./api/OpenmeteoClient.js";
-import { NominatimClient, type Coords } from "./api/NominatimClient.js";
+import { OpenmeteoClient } from "./api/OpenmeteoClient.js";
+import type { Scope, Forecast, Weather } from "./api/OpenmeteoClient.js";
+import { NominatimClient } from "./api/NominatimClient.js";
+import type { Coords } from "./api/NominatimClient.js";
 import { z } from "zod";
 
 const schema = z.object({ version: z.string() });
 const { version } = schema.parse(
     JSON.parse(
-        readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
+        readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     ),
 );
 
 const weatherClient = new OpenmeteoClient("openmeteoutil.weatherfetcher");
 const coordsClient = new NominatimClient("openmeteoutil.locationfetcher");
 
-const validFlags = [
+const validFlags = new Set([
     "current",
     "forecast",
     "help",
     "version",
     "clear",
     undefined,
-];
+]);
 
 const helptext = `
 Usage: openmeteoutil <city> [--current | --forecast]
@@ -82,7 +79,7 @@ async function main() {
         printEnd();
     }
 
-    if (!validFlags.includes(flag)) {
+    if (!validFlags.has(flag)) {
         console.error(`openmeteoutil: unrecognized option '${flag}'`);
         printEnd();
     }
@@ -102,8 +99,8 @@ async function main() {
             await weatherClient.clearForecastCache();
             await weatherClient.clearCurrentCache();
             await coordsClient.clearCache();
-        } catch (e: unknown) {
-            printError("clear cache", e);
+        } catch (error: unknown) {
+            printError("clear cache", error);
         }
         console.log("Cache successfully cleared");
         process.exit(0);
@@ -116,21 +113,23 @@ async function main() {
 
     const scope: Scope = flag === "forecast" ? "forecast" : "current";
 
-    const coords: Coords = await coordsClient.getCoords({ city }).catch((e) => {
-        printError("get city coords", e);
-        process.exit(1);
-    });
+    const coords: Coords = await coordsClient
+        .getCoords({ city })
+        .catch((error) => {
+            printError("get city coords", error);
+            process.exit(1);
+        });
 
     if (scope === "forecast") {
-        const out = await weatherClient.getForecast(coords).catch((e) => {
-            printError("get forecast", e);
+        const out = await weatherClient.getForecast(coords).catch((error) => {
+            printError("get forecast", error);
             process.exit(1);
         });
 
         printForecast(out);
     } else {
-        const out = await weatherClient.getWeather(coords).catch((e) => {
-            printError("get weather", e);
+        const out = await weatherClient.getWeather(coords).catch((error) => {
+            printError("get weather", error);
             process.exit(1);
         });
 
@@ -175,7 +174,7 @@ function printForecast(data: Forecast) {
     }
 }
 
-main().catch((e) => {
-    console.error(`Could not run openmeteoutil, got error: ${e}`);
+main().catch((error) => {
+    console.error(`Could not run openmeteoutil, got error: ${error}`);
     process.exit(1);
 });
