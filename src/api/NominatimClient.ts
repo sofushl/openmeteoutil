@@ -33,6 +33,15 @@ export type Coords = z.infer<typeof CoordsSchema>;
 
 const CoordCache = new Cache(CoordsSchema, "cities.json");
 
+let nextSlot: number = 0;
+
+const throttle = async (): Promise<void> => {
+    const now = Date.now();
+    const start = Math.max(now, nextSlot);
+    nextSlot = start + 1100;
+    await setTimeout(start - now);
+};
+
 const apiLink = ({ city, state = "", country = "" }: Location): string =>
     `https://nominatim.openstreetmap.org/search?` +
     `city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}&country=${encodeURIComponent(country)}` +
@@ -82,13 +91,4 @@ export class NominatimClient extends HttpClient {
     public async clearCache() {
         await CoordCache.clear();
     }
-}
-
-let nextSlot: number = 0;
-
-async function throttle(): Promise<void> {
-    const now = Date.now();
-    const start = Math.max(now, nextSlot);
-    nextSlot = start + 1100;
-    await setTimeout(start - now);
 }

@@ -32,8 +32,10 @@
         "typescript/no-unsafe-member-access": "error",
         "typescript/no-unsafe-call": "error",
         "typescript/no-explicit-any": "error",
+        "typescript/no-inferrable-types": "off",
         "eslint/sort-imports": "off",
         "eslint/no-duplicate-imports": "off",
+        "eslint/max-statements": "off",
         "unicorn/no-array-sort": "off",
         "eslint/sort-keys": "off",
         "eslint/sort-vars": "off",
@@ -42,6 +44,7 @@
         "typescript/strict-boolean-expressions": "off",
         "import/no-relative-parent-imports": "off",
         "import/exports-last": "off",
+        "eslint/max-params": "off",
         "eslint/max-lines-per-function": "off",
         "import/no-default-export": "off",
         "eslint/no-ternary": "off",
@@ -49,12 +52,17 @@
         "eslint/func-style": "off",
         "eslint/id-length": "off",
         "eslint/no-magic-numbers": "off",
+        "eslint/no-plusplus": "off",
+        "eslint/class-methods-use-this": "off",
         "import/no-named-export": "off",
         "import/prefer-default-export": "off",
         "unicorn/no-array-for-each": "off",
+        "unicorn/max-nested-calls": "off",
         "oxc/no-rest-spread-properties": "off",
         "oxc/no-optional-chaining": "off",
         "import/no-unassigned-import": "off",
+        "import/no-nodejs-modules": "off",
+        "import/group-exports": "off",
         "eslint/one-var": [
             "warn",
             "never"
@@ -63,6 +71,17 @@
         "eslint/no-void": "off",
         "eslint/no-undefined": "off"
     },
+    "overrides": [
+        {
+            "files": [
+                "./src/cli.ts"
+            ],
+            "rules": {
+                "no-console": "off",
+                "node/no-top-level-await": "off"
+            }
+        }
+    ],
     "ignorePatterns": [
         "dist",
         "node_modules"

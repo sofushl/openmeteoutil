@@ -62,7 +62,44 @@ Exit status:
   1  Invalid arguments, city not found, or network error
 `;
 
-async function main() {
+function printEnd(): void {
+    console.error("Try 'openmeteoutil --help' for more information.");
+    process.exit(1);
+}
+
+function printError(scope: string, e: unknown): void {
+    console.error(
+        `Could not ${scope}, received error: ${e instanceof Error ? e.message : String(e)}`,
+    );
+    printEnd();
+}
+
+function printWeather(data: Weather): void {
+    console.log(`${data.display}:\n${data.temp}°C, wind ${data.wind}km/h`);
+}
+
+function printForecast(data: Forecast): void {
+    console.log(`
+      ${data.display}:
+      `);
+
+    const header = ["Date", "Min", "Max", "Windgusts"];
+    const widths = [12, 8, 8, 10];
+
+    const row = (cells: string[]): string =>
+        cells.map((c, i) => c.padEnd(widths[i] ?? 10)).join("| ");
+
+    console.log(row(header));
+    console.log(widths.map((w) => "-".repeat(w)).join("+-"));
+
+    for (const day of data.days) {
+        console.log(
+            row([day.date, `${day.min}°C`, `${day.max}°C`, `${day.gusts}km/h`]),
+        );
+    }
+}
+
+async function main(): Promise<void> {
     const allArgs: string[] = process.argv.slice(2);
 
     const flags: string[] = allArgs
@@ -72,7 +109,7 @@ async function main() {
 
     const city: string = allArgs.filter((a) => !a.startsWith("-")).join(" ");
 
-    const flag = flags[0];
+    const flag: string | undefined = flags.shift();
 
     if (flags.length > 1) {
         console.error(`openmeteoutil: can not parse more than one flag`);
@@ -137,44 +174,7 @@ async function main() {
     }
 }
 
-function printError(scope: string, e: unknown) {
-    console.error(
-        `Could not ${scope}, received error: ${e instanceof Error ? e.message : String(e)}`,
-    );
-    printEnd();
-}
-
-function printEnd() {
-    console.error("Try 'openmeteoutil --help' for more information.");
-    process.exit(1);
-}
-
-function printWeather(data: Weather) {
-    console.log(`${data.display}:\n${data.temp}°C, wind ${data.wind}km/h`);
-}
-
-function printForecast(data: Forecast) {
-    console.log(`
-      ${data.display}:
-      `);
-
-    const header = ["Date", "Min", "Max", "Windgusts"];
-    const widths = [12, 8, 8, 10];
-
-    const row = (cells: string[]) =>
-        cells.map((c, i) => c.padEnd(widths[i] ?? 10)).join("| ");
-
-    console.log(row(header));
-    console.log(widths.map((w) => "-".repeat(w)).join("+-"));
-
-    for (const day of data.days) {
-        console.log(
-            row([day.date, `${day.min}°C`, `${day.max}°C`, `${day.gusts}km/h`]),
-        );
-    }
-}
-
-main().catch((error) => {
+await main().catch((error) => {
     console.error(`Could not run openmeteoutil, got error: ${error}`);
     process.exit(1);
 });

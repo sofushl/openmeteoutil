@@ -156,11 +156,11 @@ export class OpenmeteoClient extends HttpClient {
         return out;
     }
 
-    public async clearForecastCache() {
+    public async clearForecastCache(): Promise<void> {
         await ForecastCache.clear();
     }
 
-    public async clearCurrentCache() {
+    public async clearCurrentCache(): Promise<void> {
         await CurrentCache.clear();
     }
 }
